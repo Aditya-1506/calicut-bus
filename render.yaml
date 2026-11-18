@@ -1,0 +1,28 @@
+# One-click deploy on Render (render.com): New > Blueprint > pick this repository.
+# Uses the Starter plan because live tracking must not sleep, and a disk so accounts and history survive restarts.
+services:
+  - type: web
+    name: calicut-bus
+    runtime: docker
+    plan: starter
+    region: singapore
+    healthCheckPath: /healthz
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: KEY
+        generateValue: true          # shared tracker key for buses not registered yet
+      - key: ADMIN
+        sync: false                  # you type the first admin password in the Render dashboard
+      - key: PUSH_SUBJECT
+        sync: false                  # mailto:your-email for notification services
+      - key: ANDROID_SHA256
+        sync: false                  # Play app signing SHA-256 fingerprint(s), comma separated
+      - key: ANDROID_PACKAGE
+        value: com.calicutbus.app
+      - key: TZ
+        value: Asia/Kolkata
+      - key: TRUST_PROXY
+        value: "1"

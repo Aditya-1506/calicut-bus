@@ -1,0 +1,7 @@
+# Free automatic HTTPS (Let's Encrypt). flush_interval -1 keeps the live bus stream instant.
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy app:8080 {
+		flush_interval -1
+	}
+}

@@ -1,0 +1,14 @@
+{
+  "name": "calicut-bus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live city bus tracking for Kozhikode: passenger apps, operator dashboard, tracker endpoint",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "relearn": "node tools/relearn.js",
+    "build:static": "node build.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}

@@ -1,0 +1,66 @@
+// Calicut Bus for Android: a Trusted Web Activity. The app opens the live map app from your server full screen
+// in the phone's Chrome engine, so notifications, location and calls work exactly as on the website.
+plugins { id 'com.android.application' }
+
+def host = (project.findProperty('appHost') ?: 'bus.example.in').toString().replaceAll('^https?://', '').replaceAll('/+$', '')
+def twa = [
+    id             : 'com.calicutbus.app',
+    host           : host,
+    url            : "https://${host}/",
+    name           : 'Calicut Bus',
+    themeColor     : '#0A6B35',
+    navColor       : '#FFFFFF',
+    background     : '#FFFFFF',
+]
+def ks = System.getenv('KEYSTORE_FILE')
+
+android {
+    namespace 'com.calicutbus.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId twa.id
+        minSdk 23
+        targetSdk 36
+        versionCode((project.findProperty('versionCode') ?: '1').toString().toInteger())
+        versionName(project.findProperty('versionName') ?: '1.0.0')
+
+        resValue 'string', 'appName', twa.name
+        resValue 'string', 'launcherName', twa.name
+        resValue 'string', 'providerAuthority', "${twa.id}.fileprovider"
+        resValue 'string', 'assetStatements', """
+            [{ \\"relation\\": [\\"delegate_permission/common.handle_all_urls\\"],
+               \\"target\\": {\\"namespace\\": \\"web\\", \\"site\\": \\"https://${twa.host}\\"}}]
+        """
+        resValue 'color', 'colorPrimary', twa.themeColor
+        resValue 'color', 'navigationColor', twa.navColor
+        resValue 'color', 'backgroundColor', twa.background
+        manifestPlaceholders = [hostName: twa.host, defaultUrl: twa.url]
+    }
+
+    signingConfigs {
+        if (ks) {
+            release {
+                storeFile file(ks)
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS') ?: 'upload'
+                keyPassword System.getenv('KEY_PASSWORD') ?: System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // without your upload key the build is signed with a throwaway debug key: fine for testing, not for the Play Store
+            signingConfig ks ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

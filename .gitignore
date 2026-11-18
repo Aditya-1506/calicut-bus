@@ -1,0 +1,15 @@
+dist/
+data/
+.env
+*.csv
+state.json
+learned.json
+vapid.json
+push.json
+*.log
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore

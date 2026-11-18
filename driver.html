@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Driver tracker</title>
+<style>body{font:18px system-ui,Arial,sans-serif;margin:14px;color:#14181a}input,select,button{font:inherit;width:100%;padding:13px;margin:0 0 10px;box-sizing:border-box;border:1px solid #aab3b8;border-radius:8px;background:#fff}
+#go{background:#0a6b35;color:#fff;border:0;font-weight:bold}#go.on{background:#b3261e}#s{font-weight:bold;margin:6px 0 14px}
+.cr{display:flex;gap:8px}.cr button{margin:0}.cr .on{background:#0a6b35;color:#fff;border-color:#0a6b35}</style></head><body>
+<b>Bus tracker (phone)</b><p style="font-size:14px">Keep this page open with the screen on while the bus is running.</p>
+<input id="id" placeholder="Bus number, eg KL11A1234" maxlength="16"><input id="k" placeholder="Key" type="password">
+<select id="r"></select>
+<button id="go" type="button">Start trip</button><div id="s">Stopped</div>
+<div>How full is the bus?</div><div class="cr"><button type="button" data-c="0">Seats free</button><button type="button" data-c="1">Standing</button><button type="button" data-c="2">Full</button></div>
+<script>
+var D=/*ROUTES*/null,w=null,last=0,crowd='',s=document.getElementById('s'),$=function(i){return document.getElementById(i)};
+$('r').innerHTML='<option value="">Route: detect automatically</option>'+D.routes.map(function(r){return'<option value="'+r.id+'">'+r.id+'. '+r.n+'</option>'}).join('');
+try{$('id').value=localStorage.getItem('id')||'';$('k').value=localStorage.getItem('k')||'';$('r').value=localStorage.getItem('r')||''}catch(e){}
+function send(p){var sp=(p.coords.speed||0)*3.6,x=new XMLHttpRequest();last=new Date().getTime();
+ x.open('GET','u?k='+encodeURIComponent($('k').value)+'&id='+encodeURIComponent($('id').value)+'&r='+$('r').value+'&c='+crowd+'&la='+p.coords.latitude.toFixed(5)+'&lo='+p.coords.longitude.toFixed(5)+'&s='+sp.toFixed(0),true);
+ x.onload=function(){s.innerHTML=(x.status==200?'Sent ':x.status==403?'Wrong key ':'Server refused ('+x.status+') ')+new Date().toTimeString().slice(0,8)};x.onerror=function(){s.innerHTML='No network'};x.send()}
+var lastPos=null;
+$('go').onclick=function(){
+ if(w!==null){navigator.geolocation.clearWatch(w);w=null;s.innerHTML='Stopped';this.innerHTML='Start trip';this.className='';return}
+ try{localStorage.setItem('id',$('id').value);localStorage.setItem('k',$('k').value);localStorage.setItem('r',$('r').value)}catch(e){}
+ this.innerHTML='End trip';this.className='on';s.innerHTML='Waiting for GPS…';
+ try{navigator.wakeLock&&navigator.wakeLock.request('screen')}catch(e){}
+ w=navigator.geolocation.watchPosition(function(p){lastPos=p;var sp=(p.coords.speed||0)*3.6;if(new Date().getTime()-last>=(sp>5?10000:30000))send(p)},
+  function(e){s.innerHTML='GPS error: '+e.message},{enableHighAccuracy:true,maximumAge:5000})};
+document.querySelector('.cr').onclick=function(e){var c=e.target.getAttribute('data-c');if(c===null)return;crowd=c;
+ var b=this.children;for(var i=0;i<b.length;i++)b[i].className=b[i]==e.target?'on':'';if(w!==null&&lastPos)send(lastPos)};
+</script></body></html>

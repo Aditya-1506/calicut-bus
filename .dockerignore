@@ -1,0 +1,11 @@
+dist
+store
+android
+.git
+data
+*.csv
+state.json
+learned.json
+vapid.json
+push.json
+*.log

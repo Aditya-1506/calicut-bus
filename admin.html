@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><link rel="icon" href="icon.svg" type="image/svg+xml"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calicut Bus – operator dashboard</title>
+<link rel="stylesheet" href="map/maplibre-gl.css">
+<style>
+body{font:14px/1.4 system-ui,Arial,sans-serif;margin:0;color:#14181a;background:#f4f6f7}
+header{background:#0a6b35;color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}header b{font-size:17px;flex:1}
+header button{background:transparent;color:#fff;border-color:#9fd1b3}#who{font-size:14px}
+.role{background:#ffcc29;color:#2a2100;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:bold;margin-left:4px}
+#login{max-width:380px;margin:40px auto}#login form{display:block}#login label{display:block;margin:10px 0 4px}#login input{width:100%;padding:9px}#login button{margin-top:14px;padding:9px 18px;background:#0a6b35;color:#fff;border:0}
+dialog{border:1px solid #c5ccd0;border-radius:8px;padding:16px 18px}dialog label{display:block;margin:8px 0 3px}dialog input{width:100%}
+.hint{color:#5c676d;font-size:13px}.err{color:#b3261e}
+#sosban{display:none;background:#c62828;color:#fff;border-radius:8px;padding:12px 16px;margin:0 0 12px;font-size:16px}#sosban a{color:#fff;font-weight:bold}
+.rep td{white-space:normal}.rep tr.sos td:first-child{border-left:4px solid #c62828}.rep tr.done{opacity:.55}
+main{max-width:1100px;margin:auto;padding:12px 16px}
+section{background:#fff;border-radius:8px;padding:12px 14px;margin:0 0 12px;overflow-x:auto}
+h2{font-size:15px;margin:0 0 8px}
+.kp{display:flex;gap:10px;flex-wrap:wrap}.kp div{background:#fff;border-radius:8px;padding:10px 14px;flex:1;min-width:120px}.kp b{display:block;font-size:22px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #e3e8ea;white-space:nowrap}th{font-size:12px;color:#5c676d}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:#0a6b35;font-weight:bold}.bad{color:#b3261e;font-weight:bold}.warn{color:#8a6d00;font-weight:bold}
+input,select,button{font:inherit;padding:6px 8px;border:1px solid #c5ccd0;border-radius:6px;background:#fff}
+button{cursor:pointer}form{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#hm{height:420px;margin-top:8px;border-radius:6px}#msg{color:#b3261e}
+code{background:#eef1f2;padding:1px 5px;border-radius:4px}
+td select{max-width:170px}td button{padding:4px 7px}
+</style></head><body>
+<header><b>Calicut Bus operator dashboard</b><span id="who"></span><button id="cpw" type="button" hidden>Change password</button><button id="out" type="button" hidden>Sign out</button></header>
+<main>
+<section id="login" hidden><h2>Sign in</h2><p class="hint">For bus owners and administrators. Passengers do not need an account.</p>
+<form id="lf"><label for="lu">User name</label><input id="lu" autocomplete="username" required autocapitalize="none"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required>
+<button>Sign in</button> <p id="msg" class="err"></p></form></section>
+<div id="app" hidden style="display:none">
+<div id="sosban" role="alert"></div><div class="kp" id="kp"></div><br>
+<section><h2 id="flh">Fleet</h2><table><thead><tr><th>Bus</th><th class="adm">Owner</th><th>Status</th><th>Route (detected)</th><th>Fixed route</th><th class="num">Speed</th><th class="num">Km today</th><th class="num">Top speed</th><th class="num">Overspeed</th><th>Crowd</th><th class="num">Supply V</th><th>Device key</th><th></th></tr></thead><tbody id="fl"></tbody></table>
+<form id="add" style="margin-top:10px"><input id="nid" placeholder="Bus number, eg KL11A1234" maxlength="16" required><select id="nown" class="adm"></select><button>Add bus</button></form><p id="keyout"></p></section>
+<section class="adm"><h2>Owners and accounts</h2><table><thead><tr><th>User name</th><th>Name</th><th>Phone</th><th>Role</th><th class="num">Buses</th><th></th></tr></thead><tbody id="ul"></tbody></table>
+<form id="uf" style="margin-top:10px"><input id="un" placeholder="User name" maxlength="32" required autocapitalize="none"><input id="ufull" placeholder="Owner or company name" maxlength="80"><input id="uph" placeholder="Phone" maxlength="20">
+<select id="urole"><option value="owner">Bus owner</option><option value="admin">Administrator</option></select><input id="upw" placeholder="First password (8+ characters)" minlength="8" required><button>Create account</button></form><p id="umsg" class="hint">Give the owner their user name and first password; they can change the password after signing in.</p></section>
+<section class="adm"><h2>Service alerts (shown in both passenger apps)</h2><div id="al"></div>
+<form id="af"><input id="at" placeholder="Alert text (English)" size="34" maxlength="200" required><input id="am" placeholder="Malayalam (optional)" size="26" maxlength="300">
+<select id="ar"></select><select id="ah"><option value="0">Until removed</option><option value="2">2 hours</option><option value="6">6 hours</option><option value="24">24 hours</option></select><button>Post alert</button></form></section>
+<section id="reps"><h2>Safety reports from passengers</h2><p class="hint">SOS alerts and problem reports sent from the app, with the bus number and the passenger's location if they allowed it. Passengers are told to call 112 in danger; this is for follow-up by the owner and administrators.</p>
+<table class="rep"><thead><tr><th>When</th><th>Type</th><th>Bus</th><th>Details</th><th>Location</th><th>Status</th></tr></thead><tbody id="rl"></tbody></table></section>
+<section><h2>Trip history</h2><form id="hf"><select id="hb"></select><input id="hd" type="date"><button>Show</button> <span id="hs"></span></form><div id="hm"></div></section>
+<section class="adm"><h2>Passenger feedback (latest 50)</h2><div id="fb"></div></section>
+<section class="adm"><h2>Activity log (latest 100)</h2><div id="au" class="hint"></div></section>
+</div></main>
+<dialog id="pwd"><form method="dialog" id="pf"><b>Change your password</b><label for="po">Current password</label><input id="po" type="password" autocomplete="current-password" required>
+<label for="pn">New password (8+ characters)</label><input id="pn" type="password" autocomplete="new-password" minlength="8" required><p id="pmsg" class="err"></p>
+<button value="ok">Change password</button> <button value="cancel" formnovalidate>Cancel</button></form></dialog>
+<script src="map/maplibre-gl.js"></script><script src="map/pmtiles.js"></script><script src="map/basemap.js"></script>
+<script>
+const D=/*ROUTES*/null,R=D.routes,$=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let me=null,hm=null,known='',timer=null,users=[];
+const api=(p,b)=>fetch('admin/api/'+p,{method:b?'POST':'GET',headers:{'x-cb':'1','content-type':'application/json'},credentials:'same-origin',body:b?JSON.stringify(b):undefined})
+ .then(r=>{if(r.status==401&&p!='login'){signedOut();throw new Error('Signed out')}if(!r.ok)return r.text().then(t=>{throw new Error(t)});return r.json()});
+const fail=e=>alertBox(e.message);function alertBox(m){$('keyout').innerHTML=`<span class="err">${esc(m)}</span>`}
+const uopt=sel=>'<option value="">No owner</option>'+users.filter(u=>u.role=='owner').map(u=>`<option value="${esc(u.name)}"${u.name==sel?' selected':''}>${esc(u.full||u.name)}</option>`).join('');
+const ropt=(sel,none)=>`<option value="">${none}</option>`+R.map(r=>`<option value="${r.id}"${r.id==sel?' selected':''}>${r.id}. ${esc(r.n)}</option>`).join('');
+const ago=a=>a<90?a+' s ago':a<5400?Math.round(a/60)+' min ago':Math.round(a/3600)+' h ago';
+function draw(s){const on=s.buses.filter(b=>!b.never&&b.a<=s.stale),adm=s.me.role=='admin';if(adm)users=s.users||[];
+ const k=[['Buses online',on.length+' / '+s.buses.length],['Km today',s.buses.reduce((a,b)=>a+(b.km||0),0).toFixed(0)],['Overspeed events (> '+s.over+' km/h)',s.buses.reduce((a,b)=>a+(b.over||0),0)]];
+ if(adm)k.push(['Passengers watching live',s.viewers],['Active alerts',s.alerts.length]);
+ $('kp').innerHTML=k.map(k=>`<div>${k[0]}<b>${k[1]}</b></div>`).join('');$('flh').textContent=adm?'All buses':'Your buses';
+ if(adm){const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#ul');
+  if(!f)$('ul').innerHTML=users.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.full)}</td><td>${esc(u.phone)}</td><td>${u.role=='admin'?'Administrator':'Bus owner'}</td><td class="num">${u.buses}</td>
+   <td><button data-reset="${esc(u.name)}">Reset password</button>${u.name!=s.me.name?` <button data-udel="${esc(u.name)}">Delete</button>`:''}</td></tr>`).join('');
+  if(document.activeElement!=$('nown'))$('nown').innerHTML=uopt($('nown').value)}
+ const focus=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#fl');
+ if(!focus)$('fl').innerHTML=s.buses.map(b=>`<tr><td><b>${esc(b.id)}</b></td>${adm?`<td><select data-own="${esc(b.id)}">${uopt(b.owner)}</select></td>`:''}<td>${b.never?'<span class="warn">never seen</span>':b.a<=s.stale?(b.off>.6?'<span class="warn">off route</span>':'<span class="ok">online</span>'):'<span class="bad">silent '+ago(b.a)+'</span>'}</td>
+ <td>${b.r?esc(b.r)+(b.d?' ←':' →'):'–'}</td><td><select data-rt="${esc(b.id)}">${ropt(b.fixed,'Auto-detect')}</select></td><td class="num">${b.never?'–':b.s}</td><td class="num">${b.never?'–':b.km}</td><td class="num">${b.never?'–':b.max}</td>
+ <td class="num ${b.over?'bad':''}">${b.never?'–':b.over}</td><td>${b.c==null?'–':['Seats free','Standing','Full'][b.c]}</td><td class="num">${b.v||'–'}</td><td>${b.key?'own key':'shared key'} <button data-key="${esc(b.id)}">New key</button></td><td><button data-rm="${esc(b.id)}">Remove</button></td></tr>`).join('')||`<tr><td colspan="13">${adm?'No buses yet. Add one below.':'No buses in your account yet. Add your bus number below to get its tracker key.'}</td></tr>`;
+ $('al').innerHTML=s.alerts.map(a=>`<p>${a.r?'<b>Route '+esc(a.r)+':</b> ':''}${esc(a.t)}${a.until?' <small>(until '+new Date(a.until).toLocaleString()+')</small>':''} <button data-del="${a.id}">Remove</button></p>`).join('')||'<p>No alerts.</p>';
+ const ids=s.buses.map(b=>b.id).join();if(ids!=known){known=ids;$('hb').innerHTML=s.buses.map(b=>`<option>${esc(b.id)}</option>`).join('')}}
+function reports(){return api('reports').then(list=>{const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#rl');if(f)return;
+ const tm=x=>new Date(x).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ $('rl').innerHTML=list.map(x=>`<tr class="${x.type}${x.done?' done':''}"><td>${tm(x.t)}</td><td>${x.type=='sos'?'<b class="bad">SOS</b>':'Report'}</td><td>${esc(x.bus||'–')}${x.r?' (route '+esc(x.r)+')':''}</td>
+  <td>${esc(x.cat)}${x.note?': '+esc(x.note):''}</td><td>${x.la?`<a href="https://maps.google.com/?q=${x.la},${x.lo}" target="_blank" rel="noopener">${x.la}, ${x.lo}</a>`:'–'}</td>
+  <td>${x.done?esc('Closed by '+x.done):`<button data-done="${x.id}">Mark handled</button>`}</td></tr>`).join('')||'<tr><td colspan="6">No reports.</td></tr>'})}
+function refresh(){return api('state').then(s=>{draw(s);const b=$('sosban');b.style.display=s.sosOpen?'block':'none';
+ b.innerHTML=s.sosOpen?`⚠ ${s.sosOpen} open SOS alert${s.sosOpen>1?'s':''} in the last 24 hours. <a href="#reps">See safety reports</a>`:'';return reports()})}
+function signedOut(){me=null;clearInterval(timer);$('app').hidden=true;$('app').style.display='none';$('login').hidden=false;$('who').textContent='';$('cpw').hidden=$('out').hidden=true}
+function start(m){me=m;$('login').hidden=true;$('app').hidden=false;$('app').style.display='block';$('cpw').hidden=$('out').hidden=false;
+ $('who').innerHTML=`${esc(m.full&&m.full!='Administrator'?m.full:m.name)}<span class="role">${m.role=='admin'?'Administrator':'Bus owner'}</span>`;
+ document.querySelectorAll('.adm').forEach(e=>e.style.display=m.role=='admin'?'':'none');
+ $('ar').innerHTML=ropt('','All routes');$('hd').value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+ if(!hm){hm=CBMap.create('hm',{buildings:false,zoom:11.5});
+  hm.on('load',()=>{hm.addSource('rt',{type:'geojson',data:{type:'FeatureCollection',features:R.map(r=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:r.g}}))}});
+   hm.addLayer({id:'rt',type:'line',source:'rt',paint:{'line-color':'#7d8a91','line-width':3,'line-opacity':.6}});
+   hm.addSource('hist',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+   hm.addLayer({id:'hist',type:'line',source:'hist',layout:{'line-join':'round'},paint:{'line-color':'#c0392b','line-width':4}})})}
+ refresh().catch(fail);clearInterval(timer);timer=setInterval(()=>refresh().catch(()=>{}),5000);
+ if(m.role=='admin'){api('feedback').then(f=>$('fb').innerHTML=f.map(l=>`<p>${esc(l)}</p>`).join('')||'<p>None yet.</p>').catch(()=>{});
+  api('audit').then(f=>$('au').innerHTML=f.map(l=>{const i=l.indexOf(' '),d=new Date(l.slice(0,i));return`<div>${isNaN(d)?'':d.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})} ${esc(l.slice(i+1))}</div>`}).join('')||'Nothing yet.').catch(()=>{})}}
+$('lf').onsubmit=e=>{e.preventDefault();$('msg').textContent='';api('login',{user:$('lu').value,pass:$('lp').value}).then(m=>{$('lp').value='';start(m)}).catch(e=>$('msg').textContent=e.message)};
+$('out').onclick=()=>api('logout',{}).finally(signedOut);
+$('cpw').onclick=()=>{$('pmsg').textContent='';$('po').value=$('pn').value='';$('pwd').showModal()};
+$('pf').onsubmit=e=>{if(e.submitter&&e.submitter.value=='cancel')return;e.preventDefault();api('password',{old:$('po').value,pass:$('pn').value}).then(()=>{$('pwd').close();alertBox('');$('keyout').textContent='Password changed.'}).catch(x=>$('pmsg').textContent=x.message)};
+$('uf').onsubmit=e=>{e.preventDefault();api('user',{name:$('un').value,full:$('ufull').value,phone:$('uph').value,role:$('urole').value,pass:$('upw').value})
+ .then(()=>{$('umsg').textContent='Account '+$('un').value+' created. Give the owner the user name and password.';['un','ufull','uph','upw'].forEach(i=>$(i).value='');refresh()}).catch(x=>$('umsg').innerHTML=`<span class="err">${esc(x.message)}</span>`)};
+$('add').onsubmit=e=>{e.preventDefault();const id=$('nid').value.trim().toUpperCase().replace(/[^A-Z0-9-]/g,'');if(!id)return;api('add',{id,owner:$('nown').value}).then(j=>{$('keyout').innerHTML=`${esc(id)} added. Tracker key: <code>${j.key}</code>. Put it in the tracker or the driver page; it is shown only once.`;$('nid').value='';refresh()}).catch(fail)};
+$('af').onsubmit=e=>{e.preventDefault();api('alert',{t:$('at').value,m:$('am').value,r:$('ar').value,hours:+$('ah').value}).then(()=>{$('at').value=$('am').value='';refresh()})};
+$('hf').onsubmit=e=>{e.preventDefault();api('history?id='+encodeURIComponent($('hb').value)+'&date='+$('hd').value).then(p=>{const src=hm.getSource('hist'),c=p.map(x=>[x[2],x[1]]);
+ src&&src.setData({type:'FeatureCollection',features:c.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:c}}]:[]});
+ if(!p.length){$('hs').textContent='No points for that day.';return}const b=new maplibregl.LngLatBounds();c.forEach(x=>b.extend(x));hm.fitBounds(b,{padding:30});
+ const t=x=>new Date(x).toTimeString().slice(0,5);$('hs').textContent=p.length+' points, '+t(p[0][0])+' to '+t(p[p.length-1][0])+', top speed '+Math.max(...p.map(x=>x[3]))+' km/h'})};
+document.body.addEventListener('change',e=>{const d=e.target.dataset;if(d.rt)api('route',{id:d.rt,r:e.target.value}).then(refresh).catch(fail);if(d.own)api('owner',{id:d.own,owner:e.target.value}).then(refresh).catch(fail)});
+document.body.addEventListener('click',e=>{const d=e.target.dataset;
+ if(d.key&&confirmIn(e.target,'The tracker stops working until it gets the new key.'))api('key',{id:d.key}).then(j=>{$('keyout').innerHTML=`New key for ${esc(d.key)}: <code>${j.key}</code>. The old key no longer works.`;refresh()}).catch(fail);
+ if(d.rm&&confirmIn(e.target,'Remove '+d.rm+'? Its tracker stops showing on the map.'))api('remove',{id:d.rm}).then(refresh).catch(fail);
+ if(d.del)api('alert/del',{id:+d.del}).then(refresh).catch(fail);
+ if(d.done&&confirmIn(e.target,'Mark this report as handled?'))api('report/done',{id:+d.done}).then(refresh).catch(fail);
+ if(d.reset){const p=prompt2(e.target,'New password for '+d.reset+' (8+ characters)');if(p)api('user/reset',{name:d.reset,pass:p}).then(()=>{$('umsg').textContent='Password of '+d.reset+' reset. Their other sessions were signed out.'}).catch(x=>$('umsg').innerHTML=`<span class="err">${esc(x.message)}</span>`)}
+ if(d.udel&&confirmIn(e.target,'Delete account '+d.udel+'? Their buses stay registered with no owner.'))api('user/del',{name:d.udel}).then(refresh).catch(x=>$('umsg').innerHTML=`<span class="err">${esc(x.message)}</span>`)});
+// two-step buttons instead of browser pop-ups: first click asks, second click within 4 s does it
+function confirmIn(b,msg){if(b.dataset.armed){delete b.dataset.armed;b.textContent=b.dataset.label;return true}
+ b.dataset.label=b.textContent;b.dataset.armed=1;b.textContent='Click again to confirm';b.title=msg;$('keyout').textContent=msg;
+ setTimeout(()=>{if(b.dataset.armed){delete b.dataset.armed;b.textContent=b.dataset.label}},4000);return false}
+function prompt2(b,label){const i=document.createElement('input');i.type='password';i.placeholder=label;i.minLength=8;i.style.width='220px';const ok=document.createElement('button');ok.textContent='Save';
+ const box=document.createElement('span');box.append(' ',i,' ',ok);b.after(box);i.focus();ok.onclick=()=>{const v=i.value;box.remove();if(v.length<8){$('umsg').innerHTML='<span class="err">Password: at least 8 characters.</span>';return}
+  api('user/reset',{name:b.dataset.reset,pass:v}).then(()=>{$('umsg').textContent='Password of '+b.dataset.reset+' reset. Their other sessions were signed out.'}).catch(x=>$('umsg').innerHTML=`<span class="err">${esc(x.message)}</span>`)};return null}
+api('me').then(start).catch(()=>signedOut());
+</script></body></html>

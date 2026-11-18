@@ -2,56 +2,105 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Calicut Bus editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;600;700;800&family=Anek+Malayalam:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{--g:#0a6b35;--ink:#1b2421;--mut:#5a6863;--line:#d9e0dd;--bg:#f3f6f5;--card:#fff;--warn:#8a5a00}
+/* Depot workbench: quiet tools on the left, the phone on a map-grey bench on the right; routes are painted as destination boards */
+:root{--paper:#e9eeea;--panel:#ffffff;--ink:#13201a;--mut:#5b6a63;--line:#d4ddd7;--soft:#f3f6f4;--g:#0a6b35;--board:#18251f;--amber:#f6b80f;--warn:#9a5b00;--bad:#b3261e;
+ --disp:"Anek Latin","Anek Malayalam",system-ui,sans-serif;--body:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Malayalam",Arial,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0f1613;--panel:#17201c;--ink:#e6ede9;--mut:#9aaaa2;--line:#2a3631;--soft:#1d2823;--g:#3fb874;--board:#0b120f;--warn:#f0b24a;--bad:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0f1613;--panel:#17201c;--ink:#e6ede9;--mut:#9aaaa2;--line:#2a3631;--soft:#1d2823;--g:#3fb874;--board:#0b120f;--warn:#f0b24a;--bad:#ff8a80;color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+body{font:15px/1.45 var(--body);color:var(--ink);background:var(--paper);display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
-header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
-header b{font-size:17px}
-#status{font-size:13px;color:var(--mut);margin-left:auto}
-#status.unsaved{color:var(--warn)}#status.err{color:#b3261e}
-.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 12px;cursor:pointer}
-.btn:hover{background:#eef3f1}.btn.pri{background:var(--g);color:#fff;border-color:var(--g)}
-.btn.sm{padding:3px 8px;font-size:13px}.btn.danger{color:#b3261e}
-main{flex:1;display:grid;grid-template-columns:minmax(380px,520px) 1fr;min-height:0}
-#panel{overflow:auto;border-right:1px solid var(--line);background:#fff}
-nav{display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2;flex-wrap:wrap}
-nav button{border:0;background:none;padding:8px 10px;border-bottom:3px solid transparent;cursor:pointer;color:var(--mut)}
-nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--g);font-weight:600}
-.sec{padding:14px 16px 28px}
-h3{font-size:15px;margin:18px 0 6px}h3:first-child{margin-top:4px}
-label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
-input[type=text],input[type=number],input[type=email],input[type=tel],input[type=time],textarea,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
-input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff;vertical-align:middle}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.hint{font-size:13px;color:var(--mut);margin:6px 0}
-.route{border:1px solid var(--line);border-radius:9px;margin:10px 0;overflow:hidden}
-.route>.rh{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#f7faf9;cursor:pointer}
-.route>.rh b{flex:1;min-width:0}
-.badge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 5px;border-radius:5px;color:#fff;font-weight:700;font-size:13px}
-.rb{padding:6px 10px 12px}
-.stop{display:grid;grid-template-columns:22px 1fr 1fr auto;gap:5px;align-items:center;padding:4px 0;border-top:1px dashed var(--line)}
-.stop .n{font-size:12px;color:var(--mut);text-align:right}
-.stop input{padding:5px 7px}
-.stop .tools{display:flex;gap:2px}
-.stop .tools button{border:1px solid var(--line);background:#fff;border-radius:5px;width:28px;height:28px;cursor:pointer;padding:0}
-.stop.picking{background:#fff6d6}
-.changed{font-size:12px;color:var(--warn)}
-.tx{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--board);color:#fff;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo i{width:30px;height:30px;border-radius:8px;background:var(--amber);display:grid;place-items:center;font-style:normal;font:800 15px var(--disp);color:var(--board)}
+.logo b{font:700 19px/1 var(--disp);letter-spacing:.01em}
+.logo span{font:500 14px var(--disp);color:var(--amber);margin-left:2px}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.08);color:#dfe8e3;margin-left:auto}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:#6fcf97}
+.pill.unsaved::before{background:var(--amber)}.pill.err{color:#ffd6d2}.pill.err::before{background:#ff6b5e}.pill.wait::before{background:#9aa}
+header .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.25)}
+header .btn:hover{background:rgba(255,255,255,.1)}
+header .btn.danger{color:#ffb4ab}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 13px;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--g);color:#fff;border-color:var(--g)}
+.btn.sm{padding:4px 10px;font-size:13px}.btn.danger{color:var(--bad)}
+main{flex:1;display:grid;grid-template-columns:minmax(390px,540px) 1fr;min-height:0}
+#panel{overflow:auto;background:var(--panel);border-right:1px solid var(--line)}
+nav{display:flex;gap:4px;padding:10px 14px;position:sticky;top:0;background:var(--panel);z-index:2;border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;background:none;padding:7px 12px;border-radius:8px;cursor:pointer;color:var(--mut);white-space:nowrap;font-weight:500}
+nav button:hover{background:var(--soft);color:var(--ink)}
+nav button[aria-selected=true]{background:var(--ink);color:var(--panel)}
+.sec{padding:16px 18px 40px;display:flex;flex-direction:column;gap:2px}
+h3{font:700 17px/1.2 var(--disp);margin:20px 0 4px;text-wrap:balance}h3:first-child{margin-top:2px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input[type=text],input[type=number],input[type=email],input[type=tel],input[type=time],textarea,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);transition:border-color .15s}
+input:hover,textarea:hover{border-color:color-mix(in srgb,var(--mut) 50%,var(--line))}
+input:focus,textarea:focus{border-color:var(--g);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 18%,transparent)}
+input[type=number]{font-variant-numeric:tabular-nums}
+input[type=color]{width:40px;height:34px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--panel);cursor:pointer}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0;max-width:62ch}
+.colrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+/* destination board */
+.route{border-radius:12px;margin:8px 0;overflow:hidden;background:var(--soft);border:1px solid var(--line)}
+.rh{display:flex;align-items:stretch;gap:0;background:var(--board);color:#fff;cursor:pointer;width:100%;border:0;padding:0;text-align:left}
+.rh .num{flex:none;width:58px;display:grid;place-items:center;background:var(--c);font:800 24px/1 var(--disp);color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25)}
+.rh .dest{flex:1;min-width:0;padding:9px 14px;display:flex;flex-direction:column;gap:1px}
+.rh .dest b{font:700 19px/1.25 "Anek Malayalam",var(--disp);color:var(--amber);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh .dest small{font:500 13.5px/1.2 var(--disp);color:#c8d4ce;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh .meta{display:flex;align-items:center;gap:8px;padding:0 14px;font-size:12.5px;color:#c8d4ce;white-space:nowrap}
+.rh .chev{transition:transform .2s}.route.open .chev{transform:rotate(90deg)}
+.chip{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--amber);color:var(--board)}
+.rb{padding:12px 14px 14px;background:var(--panel)}
+.stops{position:relative;margin:6px 0 4px}
+.stop{display:grid;grid-template-columns:28px 1fr 1fr auto;gap:6px;align-items:center;padding:4px 0;position:relative}
+.stop::before{content:"";position:absolute;left:13px;top:0;bottom:0;width:4px;background:var(--c)}
+.stop:first-child::before{top:50%}.stop:last-child::before{bottom:50%}
+.stop .n{position:relative;z-index:1;width:24px;height:24px;border-radius:50%;background:var(--panel);border:3px solid var(--c);display:grid;place-items:center;font:700 11px var(--disp);font-variant-numeric:tabular-nums;color:var(--ink);margin-left:2px}
+.stop:first-child .n,.stop:last-child .n{background:var(--c);color:#fff}
+.stop input{padding:6px 8px}
+.stop .tools{display:flex;gap:2px;opacity:.55;transition:opacity .15s}
+.stop:hover .tools,.stop:focus-within .tools{opacity:1}
+.stop .tools button{border:1px solid var(--line);background:var(--panel);border-radius:6px;width:28px;height:28px;cursor:pointer;padding:0;font-size:13px}
+.stop .tools button:hover:not(:disabled){background:var(--soft)}.stop .tools button:disabled{opacity:.35;cursor:default}
+.stop.picking{background:color-mix(in srgb,var(--amber) 25%,transparent);border-radius:8px}
+.colhead{display:grid;grid-template-columns:28px 1fr 1fr 124px;gap:6px;font-size:12px;color:var(--mut)}
+.rstat{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:6px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fare{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.fare div{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-width:92px}
+.fare b{display:block;font:700 22px/1.1 var(--disp);font-variant-numeric:tabular-nums}.fare span{font-size:12.5px;color:var(--mut)}
+.tx{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px 0;border-top:1px solid var(--line)}
 .tx .k{grid-column:1/3;font-size:12px;color:var(--mut)}
+.tx.mod{background:color-mix(in srgb,var(--amber) 12%,transparent);border-radius:8px;padding:8px;border-top-color:transparent}
 .tx.mod .k{color:var(--warn);font-weight:600}
-#right{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;min-height:0;overflow:auto}
-.phone{width:375px;height:760px;max-height:calc(100vh - 140px);border:12px solid #1b2421;border-radius:38px;overflow:hidden;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.25);position:relative;flex:none}
+.tx a{color:var(--g)}
+#right{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;min-height:0;overflow:auto;
+ background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--mut) 22%,transparent) 1px,transparent 0) 0 0/22px 22px,var(--paper)}
+#sum{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#sum span{background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:4px 11px;font-size:13px;font-variant-numeric:tabular-nums}
+#sum span b{font-weight:700}#sum .hot{background:var(--amber);border-color:var(--amber);color:var(--board)}
+.phone{width:375px;height:760px;max-height:calc(100vh - 170px);border:11px solid #0c1310;border-radius:42px;overflow:hidden;background:#fff;
+ box-shadow:0 0 0 1px #3a4741,0 24px 60px -12px rgba(10,30,20,.45);position:relative;flex:none}
 .phone iframe{width:100%;height:100%;border:0;display:block}
-#pickbar{display:none;background:#ffcc29;color:#2a2100;padding:8px 12px;border-radius:8px;font-weight:600}
-#ptools{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b2421;color:#fff;padding:9px 14px;border-radius:8px;display:none;z-index:9}
-@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:auto auto}#panel{border-right:0;max-height:none}.phone{height:640px}}
+#pickbar{display:none;align-items:center;gap:10px;background:var(--amber);color:var(--board);padding:8px 10px 8px 14px;border-radius:99px;font-weight:600}
+#pickbar .btn{background:var(--board);color:#fff;border:0;border-radius:99px}
+#ptools{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut)}
+#ptools label{margin:0;display:flex;gap:6px;align-items:center;color:var(--ink);cursor:pointer}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--board);color:#fff;padding:10px 16px;border-radius:99px;display:none;z-index:9;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:auto auto}#panel{border-right:0}.phone{height:640px}}
+@media(max-width:480px){.colhead{display:none}.stop{grid-template-columns:28px 1fr;}.stop input:nth-of-type(2),.stop .tools{grid-column:2}.two{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header><b>Calicut Bus editor</b><span class="hint" style="margin:0">Changes show in the phone on the right and save automatically.</span>
-<span id="status">Loading…</span>
+<header><div class="logo"><i aria-hidden="true">KB</i><b>Calicut Bus</b><span>editor</span></div>
+<span id="status" class="pill wait" role="status">Loading…</span>
 <button class="btn" type="button" id="copy">Copy settings</button>
 <button class="btn danger" type="button" id="reset">Undo all edits</button></header>
 <main>
@@ -60,7 +109,8 @@ input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-rad
   <div class="sec" id="sec"></div>
  </section>
  <section id="right" aria-label="Preview">
-  <div id="pickbar">Click the map in the phone to place the stop. <button class="btn sm" type="button" id="pickx">Cancel</button></div>
+  <div id="pickbar">Click the phone’s map to place the stop <button class="btn sm" type="button" id="pickx">Cancel</button></div>
+  <div id="sum" aria-label="Summary"></div>
   <div class="phone"><iframe id="pv" title="App preview"></iframe></div>
   <div id="ptools"><button class="btn sm" type="button" id="reload">Refresh preview</button><label style="margin:0;display:flex;gap:5px;align-items:center"><input type="checkbox" id="pml"> Malayalam</label></div>
  </section>
@@ -76,7 +126,7 @@ const hav=(a,b,c,d)=>{const p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)*p/2),y=(c-a)*
 let cfg=null,base=clone(window.CB_DEFAULTS),tab='look',openRoute=null,db=null,canWrite=true,saveT=null,saving=false,dirty=false,lastSaved='',TT=null,picking=null,pvT=null;
 
 function toast(m,ms){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms||2500)}
-function status(m,cls){const s=$('status');s.textContent=m;s.className=cls||''}
+function status(m,cls){const s=$('status');s.textContent=m;s.className='pill '+(cls||'ok')}
 
 // a route whose stops changed gets a straight line through them until Claude traces it along the roads
 function retrace(r){r.g=r.s.map(s=>[+s[3],+s[2]]);r.k=[0];for(let i=1;i<r.s.length;i++)r.k[i]=+(r.k[i-1]+hav(r.s[i-1][2],r.s[i-1][3],r.s[i][2],r.s[i][3])*1.25).toFixed(3);r.edited=1}
@@ -120,25 +170,26 @@ function render(){
  if(tab=='look'){const a=cfg.app||{};
   h=`<h3>App</h3><label for="an">App name</label><input type="text" id="an" data-f="app.name" value="${esc(a.name||'Calicut Bus')}" maxlength="40">
   <label for="aml">App name in Malayalam</label><input type="text" id="aml" data-f="app.ml" value="${esc(a.ml||'കോഴിക്കോട് ബസ്')}" maxlength="40">
-  <label for="ath">Main colour (buttons, highlights)</label><input type="color" id="ath" data-f="app.theme" value="${esc(a.theme||'#0a6b35')}">
+  <label for="ath">Main colour (buttons, highlights)</label><div class="colrow"><input type="color" id="ath" data-f="app.theme" value="${esc(a.theme||'#0a6b35')}">${sw('app.theme',a.theme||'#0a6b35')}</div>
   <p class="hint">Route colours are set on each route in "Routes & stops".</p>
   <h3>Arrival estimates</h3><label for="avg">Average bus speed before the app has learned real times (km/h)</label><input type="number" id="avg" data-f="avg" min="6" max="40" step="1" value="${cfg.avg}">`}
  else if(tab=='routes'){
   h=`<p class="hint">Click a route to edit its stops. Use 📍 then click the phone's map to move a stop. A route you change is drawn straight between stops in the preview; when you ask Claude to apply your edits, it is traced along the real roads.</p>`;
   cfg.routes.forEach((r,ri)=>{const col=r.col||CO[ri%CO.length],op=openRoute==ri;
-   h+=`<div class="route"><div class="rh" data-open="${ri}"><span class="badge" style="background:${esc(col)}">${esc(r.id)}</span><b>${esc(r.n)}</b>${r.edited?'<span class="changed">changed</span>':''}<span>${op?'▾':'▸'}</span></div>`;
+   h+=`<div class="route${op?' open':''}" style="--c:${esc(col)}"><button type="button" class="rh" data-open="${ri}" aria-expanded="${op}"><span class="num">${esc(r.id)}</span><span class="dest"><b lang="ml">${esc(r.m||r.n)}</b><small>${esc(r.n)}</small></span><span class="meta">${r.edited?'<span class="chip">Changed</span>':''}${r.s.length} stops<span class="chev" aria-hidden="true">›</span></span></button>`;
    if(op){h+=`<div class="rb"><div class="two"><div><label>Route number</label><input type="text" data-f="routes.${ri}.id" value="${esc(r.id)}" maxlength="6"></div>
-    <div><label>Colour</label><input type="color" data-f="routes.${ri}.col" value="${esc(col)}"></div></div>
+    <div><label for="rc${ri}">Colour</label><div class="colrow"><input type="color" id="rc${ri}" data-f="routes.${ri}.col" value="${esc(col)}"></div></div></div>
+    <div class="colrow" style="margin-top:6px">${sw('routes.'+ri+'.col',col)}</div>
     <label>Name (English)</label><input type="text" data-f="routes.${ri}.n" value="${esc(r.n)}" maxlength="60">
     <label>Name (Malayalam)</label><input type="text" data-f="routes.${ri}.m" value="${esc(r.m)}" maxlength="60">
     <label>Main road it runs on (optional, helps tracing, e.g. "wayanad road")</label><input type="text" data-f="routes.${ri}.via" value="${esc(r.via||'')}" maxlength="80">
-    <h3>Stops in order</h3><div class="stop" style="border:0"><span></span><span class="hint" style="margin:0">English</span><span class="hint" style="margin:0">Malayalam</span><span></span></div>`;
+    <h3>Stops in order</h3><div class="colhead"><span></span><span>English</span><span>Malayalam</span><span></span></div><div class="stops">`;
     r.s.forEach((s,si)=>{h+=`<div class="stop${picking&&picking.ri==ri&&picking.si==si?' picking':''}"><span class="n">${si+1}</span>
      <input type="text" data-f="routes.${ri}.s.${si}.0" value="${esc(s[0])}" aria-label="Stop ${si+1} name" maxlength="40"><input type="text" data-f="routes.${ri}.s.${si}.1" value="${esc(s[1])}" aria-label="Stop ${si+1} Malayalam name" maxlength="40">
      <span class="tools"><button type="button" title="Place on map" aria-label="Place stop ${si+1} on the map" data-pick="${ri}.${si}">📍</button><button type="button" title="Move up" aria-label="Move stop ${si+1} up" data-up="${ri}.${si}"${si?'':' disabled'}>↑</button>
      <button type="button" title="Move down" aria-label="Move stop ${si+1} down" data-down="${ri}.${si}"${si<r.s.length-1?'':' disabled'}>↓</button><button type="button" title="Remove" aria-label="Remove stop ${si+1}" data-del="${ri}.${si}">✕</button></span></div>`});
-    h+=`<p><button class="btn sm" type="button" data-addstop="${ri}">+ Add stop at the end</button> <button class="btn sm danger" type="button" data-delroute="${ri}">Delete route</button></p>
-    <p class="hint">${r.s.length} stops, ${(r.k[r.k.length-1]||0).toFixed(1)} km${r.edited?' (straight-line estimate until traced)':''}.</p></div>`}
+    h+=`</div><div class="rstat"><span>${r.s.length} stops</span><span>${(r.k[r.k.length-1]||0).toFixed(1)} km${r.edited?' (rough, until traced along roads)':''}</span><span>Full fare ₹${fareN(r.k[r.k.length-1]||0)}</span></div>
+    <div class="acts"><button class="btn sm" type="button" data-addstop="${ri}">+ Add stop at the end</button><button class="btn sm danger" type="button" data-delroute="${ri}">Delete route</button></div></div>`}
    h+='</div>'});
   h+=`<p><button class="btn" type="button" id="addroute">+ Add route</button></p>`}
  else if(tab=='fares'){const f=cfg.fare||{},s=cfg.service||{};
@@ -148,7 +199,7 @@ function render(){
    <div><label>Fare stage length (km)</label><input type="number" data-f="fare.stageKm" value="${f.stageKm}" min="0.5" step="0.5"></div>
    <div><label>Student minimum fare (₹)</label><input type="number" data-f="fare.studentMin" value="${f.studentMin}" min="0" step="1"></div></div>
    <label>Description of the rule</label><textarea data-f="fare.rule" rows="3">${esc(f.rule)}</textarea>
-   <p class="hint">Example with these numbers: 5 km is ₹${fareN(5)}, 10 km ₹${fareN(10)}, 20 km ₹${fareN(20)}.</p>
+   <div class="fare">${[2.5,5,10,20].map(k=>`<div><b>₹${fareN(k)}</b><span>${k} km</span></div>`).join('')}</div><p class="hint">Fares for these distances with the rule above.</p>
    <h3>Service hours</h3><div class="two"><div><label>First bus</label><input type="time" data-f="service.first" value="${esc(s.first)}"></div><div><label>Last bus</label><input type="time" data-f="service.last" value="${esc(s.last)}"></div></div>`}
  else if(tab=='contact'){const c=cfg.contact||{};
   h=`<h3>Shown on the website, privacy page and SMS section</h3><label>SMS number passengers text for arrival times</label><input type="tel" data-f="contact.sms" value="${esc(c.sms)}" maxlength="20">
@@ -159,10 +210,14 @@ function render(){
    const q=(render.tq||'').toLowerCase(),txt=cfg.text||{};
    Object.keys(TT).filter(k=>Array.isArray(TT[k])&&typeof TT[k][0]=='string').forEach(k=>{const v=txt[k]||TT[k];if(q&&!(k+v[0]+v[1]).toLowerCase().includes(q))return;
     h+=`<div class="tx${txt[k]?' mod':''}"><span class="k">${esc(k)}${txt[k]?` · <a href="#" data-tdef="${esc(k)}">back to original</a>`:''}</span><input type="text" data-t="${esc(k)}.0" value="${esc(v[0])}" aria-label="${esc(k)} English"><input type="text" data-t="${esc(k)}.1" value="${esc(v[1])}" aria-label="${esc(k)} Malayalam"></div>`})}}
- S.innerHTML=h;document.getElementById('panel').scrollTop=st;
+ S.innerHTML=h;summary();document.getElementById('panel').scrollTop=st;
  if(fo){const e=S.querySelector(`[data-f="${fo}"]`);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(x){}}}
  const tq=$('tq');if(tq){tq.oninput=()=>{render.tq=tq.value;render();const n=$('tq');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}
 }
+const SW=['#0a6b35','#c0392b','#1f5fbf','#8a6d00','#7d3c98','#d35400','#00796b','#ad1457','#18251f'];
+function sw(p,cur){return SW.map(c=>`<button type="button" class="sw" style="background:${c}" data-sw="${p}|${c}" aria-label="Colour ${c}" aria-pressed="${(cur||'').toLowerCase()==c}"></button>`).join('')}
+function summary(){const ed=cfg.routes.filter(r=>r.edited).length,tx=Object.keys(cfg.text||{}).length,st=cfg.routes.reduce((a,r)=>a+r.s.length,0);
+ $('sum').innerHTML=`<span><b>${cfg.routes.length}</b> routes</span><span><b>${st}</b> stops</span>`+(ed?`<span class="hot"><b>${ed}</b> route${ed>1?'s':''} changed</span>`:'')+(tx?`<span class="hot"><b>${tx}</b> label${tx>1?'s':''} changed</span>`:'')}
 function fareN(km){const F=cfg.fare||{},st=Math.max(1,Math.ceil((km-1e-6)/(+F.stageKm||2.5))),extra=Math.max(0,st*(+F.stageKm||2.5)-(+F.firstKm||0));return Math.round((+F.first||0)+extra*(+F.perKm||0))}
 function setPath(o,p,v){const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v}
 
@@ -171,10 +226,11 @@ $('sec').addEventListener('input',e=>{const el=e.target;
   if(/^routes\.\d+\.s\./.test(p)){/* names only: line unchanged */}
   dirtyNoRender(p.startsWith('routes.')&&/\.(n|m|col|id)$/.test(p))}
  if(el.dataset.t){const [k,i]=el.dataset.t.split('.');cfg.text=cfg.text||{};const v=(cfg.text[k]||TT[k]).slice();v[+i]=el.value;
-  if(v[0]==TT[k][0]&&v[1]==TT[k][1])delete cfg.text[k];else cfg.text[k]=v;dirtyNoRender()}});
+  if(v[0]==TT[k][0]&&v[1]==TT[k][1])delete cfg.text[k];else cfg.text[k]=v;dirtyNoRender();summary()}});
 function dirtyNoRender(rerender){dirty=true;status(canWrite?'Unsaved changes…':'Not saved','unsaved');preview(true);if(db&&canWrite){clearTimeout(saveT);saveT=setTimeout(save,1200)}
  if(rerender){clearTimeout(dirtyNoRender.t);dirtyNoRender.t=setTimeout(render,700)}}
-$('sec').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-pick],[data-up],[data-down],[data-del],[data-addstop],[data-delroute],#addroute,[data-tdef]');if(!b)return;const d=b.dataset;
+$('sec').addEventListener('click',e=>{const b=e.target.closest('[data-sw],[data-open],[data-pick],[data-up],[data-down],[data-del],[data-addstop],[data-delroute],#addroute,[data-tdef]');if(!b)return;const d=b.dataset;
+ if(d.sw){const [p,c]=d.sw.split('|');setPath(cfg,p,c);changed();return}
  if(d.open!=null){openRoute=openRoute==+d.open?null:+d.open;render();return}
  if(d.tdef){e.preventDefault();delete cfg.text[d.tdef];changed();return}
  if(d.pick){const [ri,si]=d.pick.split('.').map(Number);pick(ri,si);return}

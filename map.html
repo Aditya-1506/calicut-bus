@@ -112,6 +112,9 @@ rkind:['What kind of problem','എന്ത് തരം പ്രശ്നം']
 locmsg:['SOS. I need help. I am on bus','SOS. എനിക്ക് സഹായം വേണം. ഞാൻ ഈ ബസിലാണ്:'],nearw:['near','സമീപം'],myloc:['My location','എന്റെ സ്ഥാനം'],track:['Track the bus live','ബസ് തത്സമയം കാണാൻ'],
 tripmsg:['I am on bus','ഞാൻ ഈ ബസിലാണ്:'],whatsapp:['WhatsApp','WhatsApp'],sms:['SMS','SMS'],copy:['Copy link','ലിങ്ക് കോപ്പി'],bigtext:['Larger text','വലിയ അക്ഷരം'],nomlvoice:['This phone has no Malayalam voice, so it reads in English. Install Malayalam in the phone\'s text-to-speech settings.','ഈ ഫോണിൽ മലയാളം ശബ്ദം ഇല്ല. ഫോണിന്റെ ടെക്സ്റ്റ്-ടു-സ്പീച്ച് ക്രമീകരണങ്ങളിൽ മലയാളം ചേർക്കുക.'],nospeech:['This browser cannot read aloud','ഈ ബ്രൗസറിൽ ഉറക്കെ വായിക്കാനാവില്ല'],route:['Route','റൂട്ട്'],towards:['to','ലേക്ക്'],
 nomap:['This phone cannot draw the map. Use the lite version instead.','ഈ ഫോണിൽ മാപ്പ് കാണിക്കാനാവില്ല. ലൈറ്റ് പതിപ്പ് ഉപയോഗിക്കുക.'],ago:['s ago','സെ. മുമ്പ്'],seen:['Last seen','അവസാനം കണ്ടത്']};
+// settings from the editor (routes.json): app name, colour, any text in either language
+{const A=D.app||{};if(A.name)document.title=A.name;if(A.theme)document.documentElement.style.setProperty('--g',A.theme);
+ if(D.text)for(const k in D.text)if(Array.isArray(D.text[k])&&D.text[k].length==2)T[k]=D.text[k]}
 let big=false,TTP=null,meM=null,ml=0,recv=0,live=0,buses=[],alerts=[],V={},view=null,tab='map',me=null,follow=null,watch=null,favs=[],mk={},tm=null,last=0,es=null,pf='',pt='',pdir={};
 const $=id=>document.getElementById(id),t=k=>T[k][ml],nm=s=>s[ml],rn=r=>ml?r.m:r.n;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -130,7 +133,7 @@ function toast(s,ms){const e=$('to');e.textContent=s;e.style.display='block';cle
 const dark=matchMedia('(prefers-color-scheme: dark)').matches;
 // route geometry: r.g = road line [lon,lat], r.k = km along it for each stop
 const S={};
-R.forEach((r,x)=>{r.col=CO[x%CO.length];r.cg=[0];
+R.forEach((r,x)=>{r.col=r.col||CO[x%CO.length];r.cg=[0];
  for(let i=1;i<r.g.length;i++)r.cg[i]=r.cg[i-1]+hav(r.g[i-1][1],r.g[i-1][0],r.g[i][1],r.g[i][0]);
  r.len=r.cg[r.cg.length-1];r.c=r.k.map(k=>Math.min(k,r.len));
  r.s.forEach((s,j)=>{const k=slug(s[0]);(S[k]=S[k]||{k,0:s[0],1:s[1],la:s[2],lo:s[3],rs:[]}).rs.push({r,i:j})})});

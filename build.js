@@ -23,3 +23,11 @@ var gl = {}; fs.readdirSync(d + '/map/glyphs/noto').forEach(function (f) { var r
   fs.writeFileSync(P + '/map/g' + r + '.js', 'CBF["g' + r + '"]="' + fs.readFileSync(d + '/map/glyphs/noto/' + f).toString('base64') + '"'); });
 fs.writeFileSync(P + '/map/glyphs.js', 'window.CBG=' + JSON.stringify(gl) + ';CBF.glyphs=""');
 fs.writeFileSync(P + '/web.html', fs.readFileSync(d + '/dist/map/web.html', 'utf8').replace('<script src="map/maplibre-gl.js">', '<script>window.CB_EMBED=1;window.CBF={}</script><script src="map/maplibre-gl.js">'));
+// dist/editor: the editor page with a live phone preview of the app (map data packed like dist/preview)
+var E = d + '/dist/editor';
+fs.mkdirSync(E + '/map', { recursive: true });
+fs.copyFileSync(d + '/editor.html', E + '/index.html');
+fs.writeFileSync(E + '/defaults.js', 'window.CB_DEFAULTS=' + JSON.stringify(D).replace(/</g, '\\u003c') + ';');
+var tpl = fs.readFileSync(d + '/map.html', 'utf8').replace('<script src="map/maplibre-gl.js">', '<script>window.CB_EMBED=1;window.CBF={}</script><script src="map/maplibre-gl.js">');
+fs.writeFileSync(E + '/app-template.js', 'window.APP_TEMPLATE=' + JSON.stringify(tpl).replace(/<\/script/gi, '<\\/script') + ';');
+fs.readdirSync(P + '/map').forEach(function (f) { cp(P + '/map/' + f, E + '/map/' + f); });

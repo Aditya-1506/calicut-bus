@@ -34,6 +34,7 @@ var T={ti:['Calicut Bus','കോഴിക്കോട് ബസ്'],find:['Sear
 min:['min','മിനിറ്റ്'],now:['Now','ഇപ്പോൾ'],none:['No bus running in this direction right now','ഈ ദിശയിൽ ഇപ്പോൾ ബസ് ഇല്ല'],
 demo:['DEMO','ഡെമോ'],demoT:['simulated buses, no trackers connected','സാമ്പിൾ ഡാറ്റ, ട്രാക്കർ ബന്ധിപ്പിച്ചിട്ടില്ല'],
 live:['Live','ലൈവ്'],upd:['updated','പുതുക്കിയത്'],to:['to ','→ '],nf:['No stop found','സ്റ്റോപ്പ് കണ്ടെത്തിയില്ല'],bus:['Bus','ബസ്'],say:['Read aloud','ഉറക്കെ വായിക്കുക']};
+if(D.app&&D.app.name){document.title=D.app.name;T.ti=[D.app.name,D.app.ml||D.app.name]}if(D.text)for(var tk in D.text)if(T[tk]&&D.text[tk].length==2)T[tk]=D.text[tk];
 function say(){var r=cur,n=r.s.length,out=[],i,x,e,vs=speechSynthesis.getVoices(),mv=null;for(i=0;i<vs.length;i++)if(/^ml/i.test(vs[i].lang))mv=vs[i];var L=ml&&mv?1:0;
  out.push((L?'റൂട്ട് ':'Route ')+r.id+', '+r.s[dir?0:n-1][L]+'.');for(x=0;x<n;x++){i=dir?n-1-x:x;e=eta(r,i);if(e<1e8)out.push(r.s[i][L]+', '+(e<1?(L?'ഇപ്പോൾ':'now'):Math.round(e)+(L?' മിനിറ്റ്':' minutes'))+'.')}
  var u=new SpeechSynthesisUtterance(out.join(' '));if(L){u.voice=mv;u.lang=mv.lang}else u.lang='en-IN';speechSynthesis.cancel();speechSynthesis.speak(u)}

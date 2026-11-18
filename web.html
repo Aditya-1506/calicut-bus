@@ -218,6 +218,9 @@ const T={search:['Search a stop or route','സ്റ്റോപ്പ് അല
  hours:['Runs about','സർവീസ് ഏകദേശം'],nomap:['This browser cannot draw the map. The routes and arrival times on the left still work.','ഈ ബ്രൗസറിൽ മാപ്പ് കാണിക്കാനാവില്ല. ഇടതുവശത്തെ വിവരങ്ങൾ ലഭ്യമാണ്.'],
  navLive:['Live map','ലൈവ് മാപ്പ്'],navRoutes:['Routes','റൂട്ടുകൾ'],navNo:['Without a smartphone','സ്മാർട്ട്ഫോൺ ഇല്ലാതെ'],navApp:['Get the app','ആപ്പ്'],navOwn:['Bus owners','ബസ് ഉടമകൾ'],navSafe:['Safety','സുരക്ഷ'],
  back:['All routes','എല്ലാ റൂട്ടുകളും'],speak:['Read aloud','ഉറക്കെ വായിക്കുക'],nomlvoice:['This browser has no Malayalam voice, so it reads in English.','ഈ ബ്രൗസറിൽ മലയാളം ശബ്ദം ഇല്ല, ഇംഗ്ലീഷിൽ വായിക്കുന്നു.'],nospeech:['This browser cannot read aloud','ഈ ബ്രൗസറിൽ ഉറക്കെ വായിക്കാനാവില്ല'],farenote:['Fares follow the Kerala government rule for ordinary buses: ₹10 up to 2.5 km, then ₹1 per km by 2.5 km stages. Students with a concession card pay from ₹1. The conductor\'s fare chart is final.','കേരള സർക്കാർ നിരക്ക്: 2.5 കി.മീ. വരെ ₹10, തുടർന്ന് ഓരോ കി.മീ.ക്കും ₹1. കൺസഷൻ കാർഡുള്ള വിദ്യാർഥികൾക്ക് ₹1 മുതൽ. കണ്ടക്ടറുടെ നിരക്ക് പട്ടിക അന്തിമം.'],via:['via','വഴി'],fromS:['from','ൽ നിന്ന്']};
+// settings from the editor (routes.json): app name, colour, any text in either language
+{const A=D.app||{};if(A.name)document.title=A.name;if(A.theme)document.documentElement.style.setProperty('--board',A.theme);
+ if(D.text)for(const k in D.text)if(Array.isArray(D.text[k])&&D.text[k].length==2)T[k]=D.text[k]}
 let TTP=null,ml=0,live=0,buses=[],alerts=[],V={},view={t:'routes'},mk={},tm=null,last=0,recv=0,es=null,pf='',pt='',bi=0;
 const $=id=>document.getElementById(id),t=k=>T[k][ml],nm=s=>s[ml],rn=r=>ml?r.m:r.n,rt=id=>R.find(r=>r.id==id),slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -233,7 +236,7 @@ const crowd=u=>u&&u.c!=null?`<span class="cr c${u.c}">${t(['seats','stand','full
 
 // routes: road line r.g [lon,lat], km of each stop along it r.k
 const S={};
-R.forEach((r,x)=>{r.col=CO[x%CO.length];r.cg=[0];for(let i=1;i<r.g.length;i++)r.cg[i]=r.cg[i-1]+hav(r.g[i-1][1],r.g[i-1][0],r.g[i][1],r.g[i][0]);
+R.forEach((r,x)=>{r.col=r.col||CO[x%CO.length];r.cg=[0];for(let i=1;i<r.g.length;i++)r.cg[i]=r.cg[i-1]+hav(r.g[i-1][1],r.g[i-1][0],r.g[i][1],r.g[i][0]);
  r.len=r.cg[r.cg.length-1];r.c=r.k.map(k=>Math.min(k,r.len));
  r.s.forEach((s,j)=>{const k=slug(s[0]);(S[k]=S[k]||{k,0:s[0],1:s[1],la:s[2],lo:s[3],rs:[]}).rs.push({r,i:j})})});
 const SL=Object.values(S).sort((a,b)=>a[0]<b[0]?-1:1);

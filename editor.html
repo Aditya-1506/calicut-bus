@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calicut Bus editor</title>
+<style>
+:root{--g:#0a6b35;--ink:#1b2421;--mut:#5a6863;--line:#d9e0dd;--bg:#f3f6f5;--card:#fff;--warn:#8a5a00}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header b{font-size:17px}
+#status{font-size:13px;color:var(--mut);margin-left:auto}
+#status.unsaved{color:var(--warn)}#status.err{color:#b3261e}
+.btn{border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 12px;cursor:pointer}
+.btn:hover{background:#eef3f1}.btn.pri{background:var(--g);color:#fff;border-color:var(--g)}
+.btn.sm{padding:3px 8px;font-size:13px}.btn.danger{color:#b3261e}
+main{flex:1;display:grid;grid-template-columns:minmax(380px,520px) 1fr;min-height:0}
+#panel{overflow:auto;border-right:1px solid var(--line);background:#fff}
+nav{display:flex;gap:2px;padding:8px 10px 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2;flex-wrap:wrap}
+nav button{border:0;background:none;padding:8px 10px;border-bottom:3px solid transparent;cursor:pointer;color:var(--mut)}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--g);font-weight:600}
+.sec{padding:14px 16px 28px}
+h3{font-size:15px;margin:18px 0 6px}h3:first-child{margin-top:4px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+input[type=text],input[type=number],input[type=email],input[type=tel],input[type=time],textarea,select{width:100%;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fff}
+input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-radius:6px;padding:2px;background:#fff;vertical-align:middle}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:13px;color:var(--mut);margin:6px 0}
+.route{border:1px solid var(--line);border-radius:9px;margin:10px 0;overflow:hidden}
+.route>.rh{display:flex;align-items:center;gap:8px;padding:9px 10px;background:#f7faf9;cursor:pointer}
+.route>.rh b{flex:1;min-width:0}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 5px;border-radius:5px;color:#fff;font-weight:700;font-size:13px}
+.rb{padding:6px 10px 12px}
+.stop{display:grid;grid-template-columns:22px 1fr 1fr auto;gap:5px;align-items:center;padding:4px 0;border-top:1px dashed var(--line)}
+.stop .n{font-size:12px;color:var(--mut);text-align:right}
+.stop input{padding:5px 7px}
+.stop .tools{display:flex;gap:2px}
+.stop .tools button{border:1px solid var(--line);background:#fff;border-radius:5px;width:28px;height:28px;cursor:pointer;padding:0}
+.stop.picking{background:#fff6d6}
+.changed{font-size:12px;color:var(--warn)}
+.tx{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+.tx .k{grid-column:1/3;font-size:12px;color:var(--mut)}
+.tx.mod .k{color:var(--warn);font-weight:600}
+#right{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;min-height:0;overflow:auto}
+.phone{width:375px;height:760px;max-height:calc(100vh - 140px);border:12px solid #1b2421;border-radius:38px;overflow:hidden;background:#fff;box-shadow:0 10px 40px rgba(0,0,0,.25);position:relative;flex:none}
+.phone iframe{width:100%;height:100%;border:0;display:block}
+#pickbar{display:none;background:#ffcc29;color:#2a2100;padding:8px 12px;border-radius:8px;font-weight:600}
+#ptools{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1b2421;color:#fff;padding:9px 14px;border-radius:8px;display:none;z-index:9}
+@media(max-width:900px){main{grid-template-columns:1fr;grid-template-rows:auto auto}#panel{border-right:0;max-height:none}.phone{height:640px}}
+</style></head><body>
+<header><b>Calicut Bus editor</b><span class="hint" style="margin:0">Changes show in the phone on the right and save automatically.</span>
+<span id="status">Loading…</span>
+<button class="btn" type="button" id="copy">Copy settings</button>
+<button class="btn danger" type="button" id="reset">Undo all edits</button></header>
+<main>
+ <section id="panel" aria-label="Settings">
+  <nav role="tablist" id="tabs"></nav>
+  <div class="sec" id="sec"></div>
+ </section>
+ <section id="right" aria-label="Preview">
+  <div id="pickbar">Click the map in the phone to place the stop. <button class="btn sm" type="button" id="pickx">Cancel</button></div>
+  <div class="phone"><iframe id="pv" title="App preview"></iframe></div>
+  <div id="ptools"><button class="btn sm" type="button" id="reload">Refresh preview</button><label style="margin:0;display:flex;gap:5px;align-items:center"><input type="checkbox" id="pml"> Malayalam</label></div>
+ </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="defaults.js"></script>
+<script src="app-template.js"></script>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const CO=['#0a6b35','#c0392b','#1f5fbf','#8a6d00','#7d3c98','#d35400','#00796b','#ad1457'];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const hav=(a,b,c,d)=>{const p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)*p/2),y=(c-a)*p;return Math.sqrt(x*x+y*y)*6371};
+let cfg=null,base=clone(window.CB_DEFAULTS),tab='look',openRoute=null,db=null,canWrite=true,saveT=null,saving=false,dirty=false,lastSaved='',TT=null,picking=null,pvT=null;
+
+function toast(m,ms){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',ms||2500)}
+function status(m,cls){const s=$('status');s.textContent=m;s.className=cls||''}
+
+// a route whose stops changed gets a straight line through them until Claude traces it along the roads
+function retrace(r){r.g=r.s.map(s=>[+s[3],+s[2]]);r.k=[0];for(let i=1;i<r.s.length;i++)r.k[i]=+(r.k[i-1]+hav(r.s[i-1][2],r.s[i-1][3],r.s[i][2],r.s[i][3])*1.25).toFixed(3);r.edited=1}
+function appData(){const d=clone(cfg);d.routes=d.routes.filter(r=>r.s.length>=2&&r.g&&r.g.length>=2);return d}
+
+// ---------- preview ----------
+function preview(keep){clearTimeout(pvT);pvT=setTimeout(()=>{
+ const f=$('pv');let view=null;try{const m=keep&&f.contentWindow&&f.contentWindow.eval('typeof map!="undefined"&&map');view=m?{c:m.getCenter(),z:m.getZoom()}:null}catch(e){}
+ const json=JSON.stringify(appData()).replace(/</g,'\\u003c');
+ f.onload=()=>{try{const w=f.contentWindow;if(!TT){TT=JSON.parse(w.eval('JSON.stringify(T)'));if(tab=='text')render()}
+   if($('pml').checked&&!w.eval('ml'))w.eval('ACT').lang();
+   const m=w.eval('map');if(view&&m){const j=()=>m.jumpTo({center:view.c,zoom:view.z});m.loaded()?j():m.once('load',j)}}catch(e){}};
+ f.srcdoc=window.APP_TEMPLATE.replace('<script>window.CB_EMBED=1','<script>try{localStorage.removeItem("ml")}catch(e){};window.CB_EMBED=1').replace('/*ROUTES*/null',json);
+},keep===0?0:500)}
+$('reload').onclick=()=>preview(0);$('pml').onchange=()=>preview(0);
+
+// stop placement: the next click on the phone's map sets the stop's position
+function pick(ri,si){const w=$('pv').contentWindow;let m;try{m=w.eval('map')}catch(e){}
+ if(!m){toast('The preview map is still loading. Try again in a moment.');return}
+ picking={ri,si};$('pickbar').style.display='block';render();
+ const h=e=>{if(!picking)return;const r=cfg.routes[picking.ri],s=r.s[picking.si];s[2]=+e.lngLat.lat.toFixed(5);s[3]=+e.lngLat.lng.toFixed(5);retrace(r);picking=null;$('pickbar').style.display='none';changed(true);toast('Stop placed')};
+ m.once('click',h);pick.cancel=()=>{m.off('click',h);picking=null;$('pickbar').style.display='none';render()}}
+$('pickx').onclick=()=>pick.cancel&&pick.cancel();
+
+// ---------- saving ----------
+function changed(pv){dirty=true;status(canWrite?'Unsaved changes…':'Not saved (you can view this editor but not save)','unsaved');if(pv!==false)preview(true);
+ if(db&&canWrite){clearTimeout(saveT);saveT=setTimeout(save,1200)}render()}
+async function save(){if(!db||saving)return;const body=JSON.stringify(cfg);if(body==lastSaved){status('Saved');dirty=false;return}
+ saving=true;status('Saving…');
+ try{await db.doc('config/main').set({cfg:JSON.parse(body),savedAt:new Date().toISOString()});lastSaved=body;dirty=false;status('Saved '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}
+ catch(e){if(e&&/permission|denied|forbidden|unauth|not_allowed/i.test((e.code||'')+' '+(e.message||''))){canWrite=false;status('You can look, but only the owner can save changes here','err')}else status('Could not save: '+((e&&e.message)||'try again'),'err')}
+ saving=false;if(JSON.stringify(cfg)!=lastSaved&&canWrite){clearTimeout(saveT);saveT=setTimeout(save,800)}}
+window.addEventListener('beforeunload',e=>{if(dirty&&canWrite){e.preventDefault()}});
+
+// ---------- panels ----------
+const TABS=[['look','App'],['routes','Routes & stops'],['fares','Fares & hours'],['contact','Contact'],['text','Text']];
+function render(){
+ $('tabs').innerHTML=TABS.map(([k,n])=>`<button role="tab" type="button" aria-selected="${k==tab}" data-tab="${k}">${n}</button>`).join('');
+ const S=$('sec'),st=document.getElementById('panel').scrollTop,fo=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.f,
+  sel=fo&&document.activeElement.selectionStart;let h='';
+ if(tab=='look'){const a=cfg.app||{};
+  h=`<h3>App</h3><label for="an">App name</label><input type="text" id="an" data-f="app.name" value="${esc(a.name||'Calicut Bus')}" maxlength="40">
+  <label for="aml">App name in Malayalam</label><input type="text" id="aml" data-f="app.ml" value="${esc(a.ml||'കോഴിക്കോട് ബസ്')}" maxlength="40">
+  <label for="ath">Main colour (buttons, highlights)</label><input type="color" id="ath" data-f="app.theme" value="${esc(a.theme||'#0a6b35')}">
+  <p class="hint">Route colours are set on each route in "Routes & stops".</p>
+  <h3>Arrival estimates</h3><label for="avg">Average bus speed before the app has learned real times (km/h)</label><input type="number" id="avg" data-f="avg" min="6" max="40" step="1" value="${cfg.avg}">`}
+ else if(tab=='routes'){
+  h=`<p class="hint">Click a route to edit its stops. Use 📍 then click the phone's map to move a stop. A route you change is drawn straight between stops in the preview; when you ask Claude to apply your edits, it is traced along the real roads.</p>`;
+  cfg.routes.forEach((r,ri)=>{const col=r.col||CO[ri%CO.length],op=openRoute==ri;
+   h+=`<div class="route"><div class="rh" data-open="${ri}"><span class="badge" style="background:${esc(col)}">${esc(r.id)}</span><b>${esc(r.n)}</b>${r.edited?'<span class="changed">changed</span>':''}<span>${op?'▾':'▸'}</span></div>`;
+   if(op){h+=`<div class="rb"><div class="two"><div><label>Route number</label><input type="text" data-f="routes.${ri}.id" value="${esc(r.id)}" maxlength="6"></div>
+    <div><label>Colour</label><input type="color" data-f="routes.${ri}.col" value="${esc(col)}"></div></div>
+    <label>Name (English)</label><input type="text" data-f="routes.${ri}.n" value="${esc(r.n)}" maxlength="60">
+    <label>Name (Malayalam)</label><input type="text" data-f="routes.${ri}.m" value="${esc(r.m)}" maxlength="60">
+    <label>Main road it runs on (optional, helps tracing, e.g. "wayanad road")</label><input type="text" data-f="routes.${ri}.via" value="${esc(r.via||'')}" maxlength="80">
+    <h3>Stops in order</h3><div class="stop" style="border:0"><span></span><span class="hint" style="margin:0">English</span><span class="hint" style="margin:0">Malayalam</span><span></span></div>`;
+    r.s.forEach((s,si)=>{h+=`<div class="stop${picking&&picking.ri==ri&&picking.si==si?' picking':''}"><span class="n">${si+1}</span>
+     <input type="text" data-f="routes.${ri}.s.${si}.0" value="${esc(s[0])}" aria-label="Stop ${si+1} name" maxlength="40"><input type="text" data-f="routes.${ri}.s.${si}.1" value="${esc(s[1])}" aria-label="Stop ${si+1} Malayalam name" maxlength="40">
+     <span class="tools"><button type="button" title="Place on map" aria-label="Place stop ${si+1} on the map" data-pick="${ri}.${si}">📍</button><button type="button" title="Move up" aria-label="Move stop ${si+1} up" data-up="${ri}.${si}"${si?'':' disabled'}>↑</button>
+     <button type="button" title="Move down" aria-label="Move stop ${si+1} down" data-down="${ri}.${si}"${si<r.s.length-1?'':' disabled'}>↓</button><button type="button" title="Remove" aria-label="Remove stop ${si+1}" data-del="${ri}.${si}">✕</button></span></div>`});
+    h+=`<p><button class="btn sm" type="button" data-addstop="${ri}">+ Add stop at the end</button> <button class="btn sm danger" type="button" data-delroute="${ri}">Delete route</button></p>
+    <p class="hint">${r.s.length} stops, ${(r.k[r.k.length-1]||0).toFixed(1)} km${r.edited?' (straight-line estimate until traced)':''}.</p></div>`}
+   h+='</div>'});
+  h+=`<p><button class="btn" type="button" id="addroute">+ Add route</button></p>`}
+ else if(tab=='fares'){const f=cfg.fare||{},s=cfg.service||{};
+  h=`<h3>Fare rule (ordinary buses)</h3><div class="two"><div><label>Minimum fare (₹)</label><input type="number" data-f="fare.first" value="${f.first}" min="0" step="1"></div>
+   <div><label>Distance covered by minimum fare (km)</label><input type="number" data-f="fare.firstKm" value="${f.firstKm}" min="0" step="0.5"></div>
+   <div><label>Rate per km after that (₹)</label><input type="number" data-f="fare.perKm" value="${f.perKm}" min="0" step="0.05"></div>
+   <div><label>Fare stage length (km)</label><input type="number" data-f="fare.stageKm" value="${f.stageKm}" min="0.5" step="0.5"></div>
+   <div><label>Student minimum fare (₹)</label><input type="number" data-f="fare.studentMin" value="${f.studentMin}" min="0" step="1"></div></div>
+   <label>Description of the rule</label><textarea data-f="fare.rule" rows="3">${esc(f.rule)}</textarea>
+   <p class="hint">Example with these numbers: 5 km is ₹${fareN(5)}, 10 km ₹${fareN(10)}, 20 km ₹${fareN(20)}.</p>
+   <h3>Service hours</h3><div class="two"><div><label>First bus</label><input type="time" data-f="service.first" value="${esc(s.first)}"></div><div><label>Last bus</label><input type="time" data-f="service.last" value="${esc(s.last)}"></div></div>`}
+ else if(tab=='contact'){const c=cfg.contact||{};
+  h=`<h3>Shown on the website, privacy page and SMS section</h3><label>SMS number passengers text for arrival times</label><input type="tel" data-f="contact.sms" value="${esc(c.sms)}" maxlength="20">
+   <label>Phone</label><input type="tel" data-f="contact.phone" value="${esc(c.phone)}" maxlength="20"><label>Email</label><input type="email" data-f="contact.email" value="${esc(c.email)}" maxlength="80">`}
+ else if(tab=='text'){
+  if(!TT)h='<p class="hint">Loading the app\'s text from the preview…</p>';
+  else{h=`<p class="hint">Every label in the phone app, in English and Malayalam. Changed ones are highlighted. Search:</p><input type="text" id="tq" placeholder="Search text" value="${esc(render.tq||'')}">`;
+   const q=(render.tq||'').toLowerCase(),txt=cfg.text||{};
+   Object.keys(TT).filter(k=>Array.isArray(TT[k])&&typeof TT[k][0]=='string').forEach(k=>{const v=txt[k]||TT[k];if(q&&!(k+v[0]+v[1]).toLowerCase().includes(q))return;
+    h+=`<div class="tx${txt[k]?' mod':''}"><span class="k">${esc(k)}${txt[k]?` · <a href="#" data-tdef="${esc(k)}">back to original</a>`:''}</span><input type="text" data-t="${esc(k)}.0" value="${esc(v[0])}" aria-label="${esc(k)} English"><input type="text" data-t="${esc(k)}.1" value="${esc(v[1])}" aria-label="${esc(k)} Malayalam"></div>`})}}
+ S.innerHTML=h;document.getElementById('panel').scrollTop=st;
+ if(fo){const e=S.querySelector(`[data-f="${fo}"]`);if(e){e.focus();try{if(sel!=null)e.setSelectionRange(sel,sel)}catch(x){}}}
+ const tq=$('tq');if(tq){tq.oninput=()=>{render.tq=tq.value;render();const n=$('tq');n.focus();n.setSelectionRange(n.value.length,n.value.length)}}
+}
+function fareN(km){const F=cfg.fare||{},st=Math.max(1,Math.ceil((km-1e-6)/(+F.stageKm||2.5))),extra=Math.max(0,st*(+F.stageKm||2.5)-(+F.firstKm||0));return Math.round((+F.first||0)+extra*(+F.perKm||0))}
+function setPath(o,p,v){const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++){if(x[k[i]]==null)x[k[i]]={};x=x[k[i]]}x[k[k.length-1]]=v}
+
+$('sec').addEventListener('input',e=>{const el=e.target;
+ if(el.dataset.f){const p=el.dataset.f,num=el.type=='number';let v=num?(el.value===''?'':+el.value):el.value;setPath(cfg,p,v);
+  if(/^routes\.\d+\.s\./.test(p)){/* names only: line unchanged */}
+  dirtyNoRender(p.startsWith('routes.')&&/\.(n|m|col|id)$/.test(p))}
+ if(el.dataset.t){const [k,i]=el.dataset.t.split('.');cfg.text=cfg.text||{};const v=(cfg.text[k]||TT[k]).slice();v[+i]=el.value;
+  if(v[0]==TT[k][0]&&v[1]==TT[k][1])delete cfg.text[k];else cfg.text[k]=v;dirtyNoRender()}});
+function dirtyNoRender(rerender){dirty=true;status(canWrite?'Unsaved changes…':'Not saved','unsaved');preview(true);if(db&&canWrite){clearTimeout(saveT);saveT=setTimeout(save,1200)}
+ if(rerender){clearTimeout(dirtyNoRender.t);dirtyNoRender.t=setTimeout(render,700)}}
+$('sec').addEventListener('click',e=>{const b=e.target.closest('[data-open],[data-pick],[data-up],[data-down],[data-del],[data-addstop],[data-delroute],#addroute,[data-tdef]');if(!b)return;const d=b.dataset;
+ if(d.open!=null){openRoute=openRoute==+d.open?null:+d.open;render();return}
+ if(d.tdef){e.preventDefault();delete cfg.text[d.tdef];changed();return}
+ if(d.pick){const [ri,si]=d.pick.split('.').map(Number);pick(ri,si);return}
+ if(d.up||d.down){const [ri,si]=(d.up||d.down).split('.').map(Number),r=cfg.routes[ri],j=d.up?si-1:si+1;[r.s[si],r.s[j]]=[r.s[j],r.s[si]];retrace(r);changed();return}
+ if(d.del){const [ri,si]=d.del.split('.').map(Number),r=cfg.routes[ri];if(r.s.length<=2){toast('A route needs at least 2 stops');return}r.s.splice(si,1);retrace(r);changed();return}
+ if(d.addstop!=null){const r=cfg.routes[+d.addstop],l=r.s[r.s.length-1];r.s.push(['New stop','പുതിയ സ്റ്റോപ്പ്',+(l[2]+.004).toFixed(5),+(l[3]+.004).toFixed(5)]);retrace(r);changed();setTimeout(()=>pick(+d.addstop,r.s.length-1),50);return}
+ if(d.delroute!=null){if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Click again to delete';setTimeout(()=>{delete b.dataset.armed;b.textContent='Delete route'},4000);return}
+  cfg.routes.splice(+d.delroute,1);openRoute=null;changed();return}
+ if(b.id=='addroute'){const n=String(cfg.routes.reduce((m,r)=>Math.max(m,parseInt(r.id)||0),0)+1),c=[11.2548,75.78];
+  cfg.routes.push({id:n,n:'Mananchira – New route',m:'മാനാഞ്ചിറ – പുതിയ റൂട്ട്',col:CO[cfg.routes.length%CO.length],s:[['Mananchira','മാനാഞ്ചിറ',c[0],c[1]],['New stop','പുതിയ സ്റ്റോപ്പ്',c[0]+.01,c[1]+.01]]});
+  retrace(cfg.routes[cfg.routes.length-1]);openRoute=cfg.routes.length-1;changed();return}});
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b){tab=b.dataset.tab;render()}};
+$('copy').onclick=()=>{try{navigator.clipboard.writeText(JSON.stringify(cfg,null,1)).then(()=>toast('Settings copied'),()=>toast('Could not copy'))}catch(e){toast('Could not copy')}};
+$('reset').onclick=()=>{const b=$('reset');if(!b.dataset.armed){b.dataset.armed=1;b.textContent='Click again: go back to the published app';setTimeout(()=>{delete b.dataset.armed;b.textContent='Undo all edits'},4000);return}
+ delete b.dataset.armed;b.textContent='Undo all edits';cfg=clone(base);openRoute=null;changed();toast('Back to the published app’s settings')};
+
+// ---------- start ----------
+cfg=clone(base);render();preview(0);status('Not connected to saving yet…');
+(async()=>{const timer=setTimeout(()=>{if(!db)status('Saving is not available in this view: edits stay only until you close the page','err')},10000);
+ let d=null;try{d=await window.claude.use('db')}catch(e){}
+ clearTimeout(timer);
+ if(!d){status('Saving is not available in this view: edits stay only until you close the page','err');return}
+ db=d;try{const u=await window.claude.use('user');if(u&&u.can){const w=await u.can('data.write');if(w===false){canWrite=false}}}catch(e){}
+ try{const s=await db.doc('config/main').get();if(s.exists&&s.data().cfg){cfg=clone(s.data().cfg);lastSaved=JSON.stringify(cfg);status('Saved edits loaded');render();preview(0)}else status(canWrite?'No edits yet':'View only')}
+ catch(e){status('Could not load saved edits','err')}
+ if(!canWrite)status('View only: you can try edits but only the owner can save them','err')})();
+</script></body></html>

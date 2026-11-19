@@ -46,7 +46,7 @@ jobs:
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner verify --print-certs "$APK" | grep -i "SHA-256" | sed 's/.*: //' | sed 's/../&:/g;s/:$//' | tr a-f A-F | tee fingerprint.txt
           echo "### Signing SHA-256 of this build" >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY; cat fingerprint.txt >> $GITHUB_STEP_SUMMARY; echo '```' >> $GITHUB_STEP_SUMMARY
           if [ -z "$KEYSTORE_FILE" ]; then echo "Built with a throwaway debug key: install it to test, but use your upload key for the Play Store." >> $GITHUB_STEP_SUMMARY; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: calicut-bus-apk, path: android/app/build/outputs/apk/release/*.apk }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with: { name: calicut-bus-aab, path: android/app/build/outputs/bundle/release/*.aab }
